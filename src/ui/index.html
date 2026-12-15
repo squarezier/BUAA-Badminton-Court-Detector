@@ -59,35 +59,102 @@
       <section id="page-monitor" aria-labelledby="selected-campus">
         <header class="monitor-head">
           <div class="venue-summary">
+            <svg class="horizon" viewBox="0 0 640 144" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="wash">
+                  <stop stop-color="white" stop-opacity="0"/><stop offset=".35" stop-color="white" stop-opacity=".045"/>
+                  <stop offset=".48" stop-color="white"/><stop offset=".68" stop-color="white"/>
+                  <stop offset=".8" stop-color="white" stop-opacity=".05"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+                </linearGradient>
+                <mask id="veil"><rect width="640" height="144" fill="url(#wash)"/></mask>
+                <linearGradient id="evening" x2="0" y2="1">
+                  <stop stop-color="var(--sky)"/><stop offset=".57" stop-color="var(--sun)"/><stop offset="1" stop-color="#a0aca3"/>
+                </linearGradient>
+                <linearGradient id="mist" x2="0" y2="1">
+                  <stop stop-color="#84928a"/><stop offset="1" stop-color="#d0cab4"/>
+                </linearGradient>
+                <linearGradient id="peaks" x2="0" y2="1">
+                  <stop stop-color="#59736d"/><stop offset="1" stop-color="#abc0ac"/>
+                </linearGradient>
+                <linearGradient id="forest" x2="0" y2="1">
+                  <stop stop-color="#3a5c59"/><stop offset="1" stop-color="#638079"/>
+                </linearGradient>
+                <filter id="paper-fiber" x="0" y="0" width="100%" height="100%">
+                  <feTurbulence type="fractalNoise" baseFrequency=".78" numOctaves="3" stitchTiles="stitch"/>
+                  <feColorMatrix type="saturate" values="0"/>
+                </filter>
+                <pattern id="grain" width="96" height="96" patternUnits="userSpaceOnUse">
+                  <rect width="96" height="96" filter="url(#paper-fiber)"/>
+                </pattern>
+                <path id="pine" d="M0 0 -2-9 -7-7 -5-11 -11-9 -6-14 -9-14 -4-18 -7-18 -3-22 -5-22 -2-27 -4-27 0-38 3-28 2-29 6-23 3-24 8-18 5-18 10-12 7-13 11-9 6-11 8-7 2-9 1 0Z"/>
+              </defs>
+              <g mask="url(#veil)">
+                <rect width="640" height="144" fill="url(#evening)"/>
+                <path d="M0 76 90 44 123 61 164 43 181 50 186 49 199 56 207 55 221 64 233 63 253 75 263 73 282 79 305 70 317 71 335 62 339 64 381 44 396 51 413 48 430 56 439 57 451 49 462 50 485 37 498 42 510 41 531 52 546 50 593 73 640 76V144H0Z" fill="#bcab95"/>
+                <path d="M0 49 120 68 148 57 159 64 164 63 207 82 231 79 245 82 254 77 263 78 286 70 299 72 320 86 334 84 369 72 383 74 400 68 406 69 427 60 440 65 458 56 462 57 490 43 506 44 528 31 551 39 570 55 640 45V144H0Z" fill="url(#mist)"/>
+                <path d="M208 85Q299 98 369 85Q312 99 208 85M351 76Q397 76 462 67Q410 79 351 76" fill="#f9ecd5" opacity=".42"/>
+                <path d="M0 49 95 55 122 49 141 55 150 54 168 63 179 64 198 72 207 71 241 85 259 89 272 97 304 104 325 98 341 98 367 89 383 91 398 82 410 82 423 75 436 78 447 71 475 61 499 68 515 65 530 69 557 52 640 50V144H0Z" fill="url(#peaks)"/>
+                <path d="M0 58 83 52 103 57 120 52 138 61 145 61 180 79 185 78 213 90 230 91 253 104 268 104 283 111 310 115 346 120 415 144H0Z" fill="url(#forest)"/>
+                <path d="M640 69 550 53 521 68 511 68 497 75 489 74 470 86 455 84 434 93 429 92 387 110 369 110 335 121 313 122 257 144H640Z" fill="url(#forest)"/>
+                <path d="M245 124Q314 107 396 107Q316 110 245 124M250 130Q285 118 328 122Q292 123 250 130" fill="#e2e2c9" opacity=".58"/>
+              </g>
+              <rect class="night-shade" width="640" height="144" fill="var(--dusk)" mask="url(#veil)"/>
+              <path d="M0 83 42 86 65 92 80 90 101 101 115 100 138 105 143 103 161 111 191 113 215 125 227 124 262 138 283 144H0Z" fill="#2e4947" opacity=".55"/>
+              <g class="trees" fill="var(--pines)">
+                <path d="M640 65 615 69 599 75 583 70 568 78 556 76 538 88 525 89 500 102 475 102 451 113 429 116 408 121 392 129 371 133 350 140 327 144H640Z"/>
+                <use href="#pine" transform="translate(403 127) scale(.33)"/>
+                <use href="#pine" transform="translate(411 126) scale(.54)"/>
+                <use href="#pine" transform="translate(418 123) scale(.39)"/>
+                <use href="#pine" transform="translate(427 124) scale(.75)"/>
+                <use href="#pine" transform="translate(435 122) scale(.46)"/>
+                <use href="#pine" transform="translate(442 122) scale(.64)"/>
+                <use href="#pine" transform="translate(450 120) scale(.92)"/>
+                <use href="#pine" transform="translate(458 119) scale(.67)"/>
+                <use href="#pine" transform="translate(466 115) scale(.82)"/>
+                <use href="#pine" transform="translate(474 113) scale(1.07)"/>
+                <use href="#pine" transform="translate(482 111) scale(.85)"/>
+                <use href="#pine" transform="translate(491 107) scale(1.25)"/>
+              </g>
+              <rect width="640" height="144" fill="url(#grain)" opacity=".1"/>
+            </svg>
             <svg class="court-plan" viewBox="0 0 340 144" aria-hidden="true" focusable="false">
               <defs>
                 <linearGradient id="quill" x2="0" y2="1">
-                  <stop stop-color="#e4efff"/><stop offset=".32" stop-color="#fff"/><stop offset=".65" stop-color="#e1ecff"/><stop offset="1" stop-color="#92b1ee"/>
+                  <stop stop-color="#f6efdd"/><stop offset=".32" stop-color="#fff"/><stop offset=".65" stop-color="#f6f1e1"/><stop offset="1" stop-color="#a1b0a4"/>
                 </linearGradient>
                 <radialGradient id="cork" cx=".35" cy=".2" r=".88">
-                  <stop stop-color="#fff"/><stop offset=".53" stop-color="#f3f8ff"/><stop offset="1" stop-color="#acc9ff"/>
+                  <stop stop-color="#fff"/><stop offset=".53" stop-color="#fffbed"/><stop offset="1" stop-color="#b9c3b4"/>
                 </radialGradient>
                 <linearGradient id="trail">
-                  <stop stop-color="#b0fdff" stop-opacity="0"/><stop offset="1" stop-color="#deff77"/>
+                  <stop stop-color="#f6cea7" stop-opacity="0"/><stop offset="1" stop-color="#fff5d3"/>
                 </linearGradient>
-                <pattern id="mesh" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#bddeff" stroke-width=".75"/></pattern>
+                <linearGradient id="sunset" x2="0" y2="1">
+                  <stop stop-color="var(--disc-top)"/><stop offset="1" stop-color="var(--disc-base)"/>
+                </linearGradient>
                 <path id="plume" d="M-8 0 -37 -2 Q-49 -12 -75 -9 L-89 -7 Q-96 -1 -93 4 L-88 10 Q-55 11 -37 2 Z"/>
               </defs>
-              <g transform="translate(169 67) rotate(27) skewX(-8)" fill="none" stroke="#e5f6ff" stroke-width="1.6" opacity=".27">
-                <rect x="-99" y="-216" width="198" height="432" fill="#74b0ff" fill-opacity=".4"/>
-                <path d="M-84 -216v432 M84 -216v432 M-99 -65H99 M-99 65H99 M0 -216V-65 M0 65v151 M-99 0H99"/>
-                <path fill="url(#mesh)" d="M-99 0l-12 -25H87L99 0Z"/>
-                <path d="M-111 -25H87" stroke-width="3"/>
+              <g>
+                <circle cx="110" cy="43" r="28" fill="url(#sunset)"/>
+                <circle cx="110" cy="43" r="32" fill="none" stroke="#fff1d3" stroke-width=".7" opacity=".57"/>
+                <path d="M60 52Q122 48 151 50Q105 53 60 52M84 58Q116 54 170 57Q121 59 84 58" fill="#ffefd1" opacity=".66"/>
+                <path class="birds" d="M48 39q5-1 7 3 2-5 6-5M61 31q6-1 8 3 2-6 7-6M35 32q4 0 5 3 1-4 4-4" fill="none" stroke="var(--birds)" stroke-linecap="round" stroke-width="1.2"/>
+                <g class="stars" fill="var(--starlight)">
+                  <path d="M53 24l1 4 3 1-3 1-1 4-1-4-3-1 3-1Z M248 38l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+                  <circle cx="71" cy="46" r="1.3"/><circle cx="81" cy="13" r="1"/>
+                  <circle cx="32" cy="52" r=".75"/><circle cx="138" cy="18" r="1"/>
+                  <circle cx="218" cy="28" r="1.2"/><circle cx="230" cy="55" r="1"/>
+                  <circle cx="266" cy="18" r="1"/>
+                </g>
               </g>
               <g fill="none" stroke="url(#trail)" stroke-linecap="round">
-                <path d="M8 152Q109 -1 205 80" stroke-width="1.3" opacity=".43" stroke-dasharray="3 5"/>
-                <path id="serve-arc" pathLength="1" d="M25 160Q122 5 219 101" stroke-width="2.7" stroke-dasharray="1"/>
-                <path d="M56 154Q107 71 154 76" stroke-width="1.4" opacity=".6"/>
+                <path d="M14 152Q116 -1 217 80" stroke-width="1.3" opacity=".43" stroke-dasharray="3 5"/>
+                <path id="serve-arc" pathLength="1" d="M28 158Q133 5 231 100" stroke-width="2.7" stroke-dasharray="1"/>
+                <path d="M61 154Q119 71 166 76" stroke-width="1.4" opacity=".6"/>
               </g>
-              <g id="shuttle" transform="translate(219 101) rotate(44.7)">
-                <g fill="#213c96" opacity=".34" transform="translate(5 7)"><path d="M0 -13L-89 -34Q-101 0 -89 34L0 13Z"/><circle r="15"/></g>
-                <path d="M-11 -13L-89 -34Q-97 1 -89 34L-11 13Z" fill="#7395dc"/>
-                <g fill="url(#quill)" stroke="#a7bef0" stroke-width=".85">
+              <g id="shuttle" transform="translate(231 100) rotate(44.1)">
+                <g fill="#395250" opacity=".22" transform="translate(4 6)"><path d="M0 -13L-89 -34Q-101 0 -89 34L0 13Z"/><circle r="15"/></g>
+                <path d="M-11 -13L-89 -34Q-97 1 -89 34L-11 13Z" fill="#718d88"/>
+                <g fill="url(#quill)" stroke="#b2b6a4" stroke-width=".85">
                   <use href="#plume" transform="translate(0 -8) rotate(14)"/>
                   <use href="#plume" transform="translate(0 8) rotate(-14)"/>
                   <use href="#plume" transform="translate(0 -6) rotate(7.6)"/>
@@ -95,12 +162,12 @@
                   <use href="#plume"/>
                 </g>
                 <g fill="none" stroke-linecap="round">
-                  <path d="M-12 0h-73M-12 -5l-74 -12M-12 5l-74 12M-12 -10l-72 -20M-12 10l-72 20" stroke="#fff" stroke-width="2.1"/>
-                  <path d="M-34 -18q-4 18 0 36M-25 -16q-3 16 0 32" stroke="#eaf3ff" stroke-width="2.2"/>
+                  <path d="M-12 0h-73M-12 -5l-74 -12M-12 5l-74 12M-12 -10l-72 -20M-12 10l-72 20" stroke="#fffef4" stroke-width="2.1"/>
+                  <path d="M-34 -18q-4 18 0 36M-25 -16q-3 16 0 32" stroke="#fff7e3" stroke-width="2.2"/>
                 </g>
                 <path d="M-13 -14H1A14 14 0 0 1 1 14H-13Q-18 0 -13 -14" fill="url(#cork)"/>
-                <path d="M-14 -14h9Q-8 0 -5 14h-9Q-17 0 -14 -14" fill="#172c75"/>
-                <path d="M-12 -14h5Q-10 0 -7 14h-5Q-15 0 -12 -14" fill="#daff66"/>
+                <path d="M-14 -14h9Q-8 0 -5 14h-9Q-17 0 -14 -14" fill="#334b48"/>
+                <path d="M-12 -14h5Q-10 0 -7 14h-5Q-15 0 -12 -14" fill="#d2a17a"/>
               </g>
             </svg>
             <div class="venue-heading"><h1 id="selected-campus">沙河校区</h1><p><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="selected-venues">综合馆</span></p></div>
@@ -145,13 +212,16 @@
             <div id="read-error" class="warning" role="status" hidden></div>
             <div id="empty" class="empty">
               <svg class="empty-mark" viewBox="0 0 140 82" aria-hidden="true">
+                <circle cx="81" cy="28" r="22" fill="var(--sun)"/>
+                <path d="M1 46Q21 19 34 28L56 38 82 47 97 34 110 35 125 25 140 35V54H0Z" fill="var(--accent)" opacity=".12"/>
+                <path d="M0 55 28 34 42 40 59 50 79 49 116 37 134 46 140 58Z" fill="var(--accent)" opacity=".18"/>
                 <g transform="translate(69 47) scale(1 .56) rotate(32)" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
                   <rect x="-55" y="-31" width="110" height="62" rx="2" fill="currentColor" opacity=".1" transform="translate(4 6)"/>
                   <rect x="-55" y="-31" width="110" height="62" rx="1" fill="var(--sheet)"/>
                   <path d="M-55 -25h110m-110 50h110M-48 -31v62M48 -31v62M16 -31v62M-16 -31v62M-55 0h39M16 0h39"/>
                 </g>
-                <path d="M53 62V43L86 14V33Z" fill="var(--blue-paper)" stroke="currentColor" stroke-width="2"/>
-                <path d="M27 32Q70 -12 106 48" stroke="currentColor" stroke-width="1.75" fill="none" stroke-dasharray="3 4"/><circle cx="106" cy="48" r="4" fill="#ceff58" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M53 62V43L86 14V33Z" fill="var(--accent-paper)" stroke="currentColor" stroke-width="2"/>
+                <path d="M27 32Q70 -12 106 48" stroke="currentColor" stroke-width="1.75" fill="none" stroke-dasharray="3 4"/><circle cx="106" cy="48" r="4" fill="#e4b58c" stroke="currentColor" stroke-width="1.5"/>
               </svg>
               <strong id="empty-title">登录北航后可查看场地</strong><p id="empty-note" hidden></p>
               <button type="button" class="button primary" id="empty-action" hidden>登录北航</button>
@@ -221,6 +291,10 @@
             </div>
             <p class="warning" id="saved-note" hidden></p>
             <button class="quiet" type="button" id="clear-target" hidden>移除目标</button>
+            <svg class="foothills" aria-hidden="true" viewBox="0 0 360 64" preserveAspectRatio="none" focusable="false">
+              <path d="M0 21 21 15 51 25 62 23 103 35 121 32 144 41 165 37 180 42 213 32 222 35 254 19 271 22 305 8 329 14 350 4 360 6V64H0Z" fill="currentColor" opacity=".48"/>
+              <path d="M0 27 19 32 25 30 58 41 85 43 128 55 147 56 185 60 243 48 276 31 297 32 322 18 334 21 360 12V64H0Z" fill="currentColor"/>
+            </svg>
           </aside>
         </div>
       </section>
@@ -264,6 +338,10 @@
               </div>
             </div>
             <p class="field-note">首次检查只记录余量。之后发现符合条件的退订，候羽会把时段和场号发到群里。</p>
+            <svg class="foothills" aria-hidden="true" viewBox="0 0 360 64" preserveAspectRatio="none" focusable="false">
+              <path d="M0 21 21 15 51 25 62 23 103 35 121 32 144 41 165 37 180 42 213 32 222 35 254 19 271 22 305 8 329 14 350 4 360 6V64H0Z" fill="currentColor" opacity=".48"/>
+              <path d="M0 27 19 32 25 30 58 41 85 43 128 55 147 56 185 60 243 48 276 31 297 32 322 18 334 21 360 12V64H0Z" fill="currentColor"/>
+            </svg>
           </aside>
         </div>
       </section>

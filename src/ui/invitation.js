@@ -4,11 +4,13 @@
 window.drawInvitation = function drawInvitation(canvas, { campus, date, start, end, venue, court, price, lastAt }) {
   canvas.width = 1080;
   canvas.height = 1200;
-  const ctx = canvas.getContext('2d');
-  const blue = '#164bde';
-  const navy = '#102347';
-  const lime = '#dcff66';
-  const white = '#ffffff';
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const pine = '#405e5b';
+  const ink = '#263f3e';
+  const clay = '#935642';
+  const apricot = '#f5c7aa';
+  const ivory = '#fffaf0';
+  const song = '"Songti SC", STSong, SimSun, "Noto Serif CJK SC", serif';
   const font = 'system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   const timeZone = 'Asia/Shanghai';
   const weekday = new Intl.DateTimeFormat('zh-CN', { timeZone, weekday: 'short' }).format(new Date(`${date}T12:00:00+08:00`));
@@ -40,116 +42,172 @@ window.drawInvitation = function drawInvitation(canvas, { campus, date, start, e
     ctx.textAlign = align;
     ctx.fillText(value, x, y, maxWidth);
   }
+  function circle(x, y, radius, fill) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
 
-  // Court lines and the raised net, seen from above.
-  ctx.fillStyle = gradient(ctx.createLinearGradient(-40, 10, 535, 1050), ['#153bc5', '#2665f6', '#0c37b7']);
+  ctx.fillStyle = ivory;
   ctx.fillRect(0, 0, 1080, 1200);
-  ctx.save();
-  ctx.translate(852, 228);
-  ctx.rotate(0.43);
-  ctx.transform(1, 0, -.28, 1, 0, 0);
-  ctx.globalAlpha = .27;
-  shape('M-251 -670H251V670H-251Z', '#ffffff30', white, 5);
-  shape('M-213 -670V670M213 -670V670M-251 -165H251M-251 165H251M0 -670V-165M0 165V670M-251 0H251', null, white, 4);
-  ctx.transform(1, 0, .45, 1, 0, 0);
-  let mesh = '';
-  for (let x = -251; x <= 251; x += 15) mesh += `M${x} -65v65`;
-  for (let y = -65; y < 0; y += 13) mesh += `M-251 ${y}h502`;
-  shape(mesh, null, white, 2);
-  shape('M-251 0V-65H251V0', null, white, 6);
-  ctx.restore();
 
-  // An arcing ribbon follows the shuttle.
-  const flight = gradient(ctx.createLinearGradient(435, 400, 1070, 120), ['#deff7100', '#deff71', '#c2faff']);
-  shape('M451 469C729 553 1143 145 1017 -66C1199 156 746 615 451 469', flight);
-  ctx.setLineDash([10, 14]);
-  shape('M477 498C798 617 1200 100 1046 -69', null, '#d5ecff96', 3);
-  ctx.setLineDash([]);
-
-  // Feather skirt. The near plumes overlap the back ones, each with a shaded vane and a white shaft.
+  // Build the landscape from distant, misty ridges to the deep green foreground.
   ctx.save();
-  ctx.translate(664, 387);
-  ctx.rotate(.77);
-  shape('M-48 -33L-130 -294Q0 -333 130 -294L48 -33A53 53 0 1 1 -48 -33Z', '#06237959');
+  ctx.beginPath();
+  ctx.rect(0, 0, 1080, 544);
+  ctx.clip();
+  ctx.fillStyle = gradient(ctx.createLinearGradient(0, 0, 0, 414), ['#64807a', '#94a498', '#e7cdb5']);
+  ctx.fillRect(0, 0, 1080, 544);
+  circle(685, 170, 425, gradient(ctx.createRadialGradient(685, 170, 80, 685, 170, 423),
+    ['#ffdbb498', '#fddbb540', '#ffdfc100']));
+  circle(685, 170, 106, gradient(ctx.createLinearGradient(0, 60, 0, 268), ['#ffe4c0', '#f5bc9f']));
+
+  ctx.beginPath();
+  ctx.arc(685, 170, 118, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ffe6c566';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  shape('M565 203Q627 196 759 197Q642 204 565 203M619 216Q677 211 782 212Q699 217 619 216', '#fff5dc40');
+
+  // Use a repeatable ridge outline with detail at several scales.
+  function ridge(heights, top, bottom, scale) {
+    const paint = gradient(ctx.createLinearGradient(0, Math.min(...heights), 0, Math.max(...heights) + 80), [top, bottom]);
+    ctx.beginPath();
+    ctx.moveTo(0, 550);
+    for (let x = 0; x <= 1080; x += 2) {
+      const position = x / 1080 * (heights.length - 1);
+      const i = Math.min(Math.floor(position), heights.length - 2);
+      const k = position - i;
+      const t = x + heights[0];
+      const texture = Math.sin(t / 25) * 7 + Math.sin(t / 9) * 3.7 + Math.sin(t / 3.7) * 2 + Math.sin(t * 1.1);
+      ctx.lineTo(x, heights[i] + (heights[i + 1] - heights[i]) * k + texture * scale);
+    }
+    ctx.lineTo(1080, 550);
+    ctx.fillStyle = paint;
+    ctx.fill();
+  }
+  ridge([201, 243, 173, 220, 203, 235, 280, 250, 267, 219, 193, 213, 159], '#948c81', '#edd4bc', 1.1);
+  ridge([179, 199, 236, 244, 270, 289, 253, 313, 330, 300, 269, 246, 225], '#7f9292', '#d8d8c6', 1.25);
+  shape('M271 252Q415 284 677 278Q534 296 271 252M675 314Q898 285 1003 291Q822 295 675 314', '#fff6df47');
+  ridge([200, 191, 211, 261, 277, 304, 352, 332, 297, 286, 275, 312, 271], '#69847f', '#b8c3af', .83);
+  ridge([186, 201, 263, 311, 350, 392, 417, 394, 371, 335, 294, 287, 229], '#537372', '#a7b3a5', .68);
+  shape('M441 397Q582 363 826 369Q643 378 441 397M335 389Q521 368 605 362Q552 376 335 389', '#f7ead459');
+  ridge([220, 265, 320, 359, 397, 439, 486, 473, 419, 411, 384, 332, 341], '#395854', '#81958b', .68);
+  ridge([378, 398, 431, 425, 478, 488, 536, 519, 508, 466, 442, 398, 388], '#344f50', '#486763', .45);
+  // A row of small pines breaks the silhouette of the nearest slope.
+  for (const [x, y, height] of [[906, 468, 28], [925, 459, 27], [953, 444, 48], [979, 427, 24],
+    [1001, 415, 33], [1020, 415, 43], [1049, 409, 66], [1074, 413, 46]]) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(height / 60, height / 60);
+    ctx.rotate(.05 * Math.sin(x));
+    shape('M0 -60L6 -41L3 -43L10 -32L6 -34L13 -20L7 -22L17 -6L2 -10L2 0H-2V-10L-16 -6L-9 -22L-14 -20L-7 -34L-11 -32L-4 -43L-7 -41Z', '#375454');
+    ctx.restore();
+  }
+  ctx.fillStyle = gradient(ctx.createLinearGradient(25, 0, 660, 0), ['#2b4949ef', '#3a5957cf', '#39585300']);
+  ctx.fillRect(0, 0, 1080, 544);
+  // Three swallows in the fading light.
+  for (const [x, y, s] of [[457, 157, .76], [521, 135, 1], [492, 190, .56]]) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    shape('M-32 -9Q-6 -9 0 2Q6 -11 31 -18Q8 -4 2 11Q-8 -3 -32 -9', '#3d5753');
+    ctx.restore();
+  }
+
+  const flight = gradient(ctx.createLinearGradient(475, 500, 1080, 180), ['#fff6da00', '#ffddbe', '#fff6d928']);
+  shape('M427 483Q897 585 1134 92Q885 611 427 483', flight);
+  shape('M499 514Q904 577 1103 193', null, '#ffe7d499', 2);
+  shape('M657 480Q931 475 1088 87', null, '#fff9e68a', 1.6);
+  circle(939, 403, 5, ivory);
+
+  // Overlap the plumes, each with a shaded vane and an ivory shaft.
+  ctx.save();
+  ctx.translate(697, 413);
+  ctx.rotate(.94);
+  shape('M-48 -33L-130 -294Q0 -333 130 -294L48 -33A53 53 0 1 1 -48 -33Z', '#203c3b46');
   ctx.translate(-20, -9);
   shape('M-42 -38L-119 -266Q0 -312 119 -266L42 -38Z',
-    gradient(ctx.createLinearGradient(-112, 0, 112, 0), ['#547cc9', '#aecaf7', '#5f83cf']));
+    gradient(ctx.createLinearGradient(-112, 0, 112, 0), ['#6c827d', '#b6c3b6', '#627b79']));
   const feather = 'M-3 -28L-8 -107Q-38 -143 -32 -297L-13 -322Q-5 -331 9 -326L33 -309Q36 -176 8 -103L3 -28Z';
-  const quill = gradient(ctx.createLinearGradient(-34, 0, 33, 0), ['#a2c4fc', '#dfecff', '#eaf3ff', white, '#b2cfff']);
+  const quill = gradient(ctx.createLinearGradient(-34, 0, 33, 0), ['#b9b8aa', '#ede9d7', '#fff6e4', ivory, '#dccfbb']);
   for (const i of [-3, 3, -2, 2, -1, 1, 0]) {
     ctx.save();
     ctx.translate(13 * i, -8);
     ctx.rotate(i * .085);
-    shape(feather, quill, '#8baded', 2);
-    shape('M-1 -305Q-2 -206 -4 -36H4L1 -287Z', white);
+    shape(feather, quill, '#b6b7a6', 2);
+    shape('M-1 -305Q-2 -206 -4 -36H4L1 -287Z', ivory);
     for (let y = -263; y < -152; y += 14) {
-      shape(`M-2 ${y}l-21 -28M1 ${y}l23 -28`, null, '#6b95de24', 1.4);
+      shape(`M-2 ${y}l-21 -28M1 ${y}l23 -28`, null, '#847c6732', 1.4);
     }
     ctx.restore();
   }
   ctx.lineCap = 'round';
-  shape('M-68 -115Q0 -88 68 -115M-59 -83Q0 -58 59 -83', null, '#edfbff', 8);
-  const cork = gradient(ctx.createRadialGradient(-26, -9, 1, -14, -11, 75), [white, '#f6faff', '#bdd6ff']);
+  shape('M-68 -115Q0 -88 68 -115M-59 -83Q0 -58 59 -83', null, '#fff6db', 8);
+  const cork = gradient(ctx.createRadialGradient(-26, -9, 1, -14, -11, 75), [ivory, '#fff8e6', '#bec2b0']);
   shape('M-56 -46Q0 -24 56 -46V6A56 56 0 1 1 -56 6Z', cork);
-  shape('M-57 -50Q0 -28 57 -50V-18Q0 4 -57 -18Z', '#112e76');
-  shape('M-57 -43Q0 -21 57 -43V-25Q0 -3 -57 -25Z', lime);
+  shape('M-57 -50Q0 -28 57 -50V-18Q0 4 -57 -18Z', '#394c4b');
+  shape('M-57 -43Q0 -21 57 -43V-25Q0 -3 -57 -25Z', apricot);
   ctx.restore();
 
-  // Brand and slanted lettering.
+  // Small square seal and a two-line Song-style headline.
   ctx.save();
-  ctx.translate(107, 73);
-  ctx.rotate(.3);
-  shape('M-23 -21L-14 -26L-8 -7H-5L-8 -28H8L5 -7H8L14 -26L23 -21L10 11H-10Z', white);
-  shape('M-9 15H9V18A9 8 0 0 1 -9 18Z', lime);
+  ctx.translate(104, 77);
+  ctx.beginPath();
+  ctx.roundRect(-36, -36, 72, 72, 10);
+  ctx.fillStyle = '#bd775e';
+  ctx.fill();
+  ctx.rotate(.25);
+  shape('M-23 -21L-14 -26L-8 -7H-5L-8 -28H8L5 -7H8L14 -26L23 -21L10 11H-10Z', ivory);
+  shape('M-9 15H9V18A9 8 0 0 1 -9 18Z', ivory);
   ctx.restore();
-  text('候羽', 146, 89, 44, 750, white, 100);
-  ctx.save();
-  ctx.translate(252, 88);
-  ctx.transform(1, 0, -.22, 1, 0, 0);
-  ctx.letterSpacing = '3px';
-  text('HOUYU', 0, 0, 31, 850, white, 150);
+  text('候羽', 163, 94, 47, 620, ivory, 108);
+  ctx.letterSpacing = '5px';
+  text('HOUYU', 282, 90, 30, 550, ivory, 168);
+  ctx.font = `700 163px ${song}`;
+  ctx.fillStyle = ivory;
+  ctx.fillText('一起', 62, 282);
+  ctx.fillText('打球', 61, 460);
+  ctx.fillStyle = '#ffcfaa';
+  ctx.fillText('？', 405, 458);
   ctx.restore();
-  ctx.save();
-  ctx.translate(73, 290);
-  ctx.transform(1, -.055, -.16, 1, 0, 0);
+
+  // Printed ticket. A muted wash and a perforation separate the booking reminder.
   ctx.lineJoin = 'round';
-  ctx.letterSpacing = '-2px';
-  for (const [value, x, y, color] of [['一起', 1, 0, white], ['打球', 0, 178, white], ['？', 360, 178, lime]]) {
-    ctx.font = `900 176px ${font}`;
-    ctx.fillStyle = '#032fa56b';
-    ctx.fillText(value, x + 3, y + 11);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = color;
-    ctx.strokeText(value, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(value, x, y);
-  }
-  shape('M386 -91L439 -107L441 -90L386 -81Z M383 -116L410 -141L419 -130L389 -110Z M388 -66L425 -60L421 -46L385 -58Z', lime);
-  ctx.restore();
-
-  // Ticket body, with two die cuts at the perforation.
-  const paper = new Path2D('M78 523H1002Q1042 523 1042 563V907A25 25 0 0 0 1042 957V1118Q1042 1158 1002 1158H78Q38 1158 38 1118V957A25 25 0 0 0 38 907V563Q38 523 78 523Z');
-  ctx.fillStyle = white;
-  ctx.fill(paper);
   ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  shape('M104 595H147Q153 595 153 601V639Q153 645 147 645H104Q98 645 98 639V601Q98 595 104 595ZM99 610H152M111 588V601M140 588V601', null, blue, 5);
-  text(`${Number(month)}月${Number(day)}日  ${weekday}`, 181, 642, 56, 710, blue, 478);
-  text(`${start}–${end}`, 91, 766, 106, 830, navy, 594);
-  shape('M724 594V765', null, '#dce4f6', 3);
-  text(String(court), 880, 702, 151, 870, blue, 223, 'center');
-  text('号场', 880, 767, 47, 690, navy, 185, 'center');
-  shape('M126 880C111 863 100 849 100 835A26 26 0 1 1 152 835C152 849 141 863 126 880ZM136 835A10 10 0 1 1 116 835A10 10 0 1 1 136 835Z', null, blue, 5);
-  text(place, 181, 863, 51, 690, navy, 473);
-  text(price ? `整场合计 ¥${price}` : '整场免费', 982, 863, 44, 650, blue, 312, 'right');
-  ctx.setLineDash([12, 15]);
-  shape('M93 932H987', null, '#bbcbe6', 4);
+  ctx.fillStyle = '#f1ede2';
+  ctx.fillRect(0, 950, 1080, 250);
+  ctx.setLineDash([10, 14]);
+  shape('M40 950H1040', null, '#b7a897', 2.5);
   ctx.setLineDash([]);
-  const status = '尚未预约 · 以北航官网为准';
-  ctx.font = `720 54px ${font}`;
-  const left = 540 - ctx.measureText(status).width / 2;
-  const width = ctx.measureText('尚未预约').width + 18;
-  shape(`M${left - 5} 1004l${width} -4l-7 39l-${width} 4Z`, lime);
-  text(status, 540, 1031, 54, 720, navy, 875, 'center');
-  text(`${checked} 核验（北京时间）`, 540, 1104, 39, 520, '#4c5e7a', 894, 'center');
+  circle(0, 950, 20, pine);
+  circle(1080, 950, 20, pine);
+
+  shape('M85 615H128Q134 615 134 621V659Q134 665 128 665H85Q79 665 79 659V621Q79 615 85 615ZM80 630H133M92 608V621M121 608V621', null, pine, 4.5);
+  text(`${Number(month)}月${Number(day)}日  ${weekday}`, 162, 662, 55, 620, pine, 485);
+  text(`${start}–${end}`, 71, 785, 106, 700, ink, 605);
+  shape('M727 610V781', null, '#d7cdbc', 2.5);
+  text(String(court), 878, 716, 145, 650, clay, 228, 'center');
+  text('号场', 878, 789, 46, 630, ink, 170, 'center');
+  shape('M106 897C91 880 80 866 80 852A26 26 0 1 1 132 852C132 866 121 880 106 897ZM116 852A10 10 0 1 1 96 852A10 10 0 1 1 116 852Z', null, pine, 4.5);
+  text(place, 162, 884, 52, 620, ink, 482);
+  text(price ? `整场合计 ¥${price}` : '整场免费', 1001, 884, 45, 600, pine, 332, 'right');
+
+  text('尚未预约 · 以北航官网为准', 540, 1052, 53, 680, clay, 875, 'center');
+  text(`${checked} 核验（北京时间）`, 540, 1133, 39, 500, '#526466', 894, 'center');
+
+  // Very fine, seeded paper grain. Keep alpha intact for the opaque PNG exporter.
+  const paper = ctx.getImageData(0, 0, 1080, 1200);
+  const pixels = paper.data;
+  let seed = 2137;
+  for (let i = 0; i < pixels.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const grain = (seed >>> 24) - 128;
+    const tone = grain * (i < 544 * 1080 * 4 ? .071 : .027);
+    pixels[i] += tone;
+    pixels[i + 1] += tone;
+    pixels[i + 2] += tone;
+  }
+  ctx.putImageData(paper, 0, 0);
 };

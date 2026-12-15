@@ -378,8 +378,8 @@ function windowColors() {
   const { theme } = prefs.options;
   const dark = theme ? theme === 'dark' : nativeTheme.shouldUseDarkColors;
   return dark
-    ? { color: '#10141e', symbolColor: '#edf2ff' }
-    : { color: '#f4f6fb', symbolColor: '#243449' };
+    ? { color: '#1b2424', symbolColor: '#f3ede0' }
+    : { color: '#f3f1ea', symbolColor: '#303f3d' };
 }
 
 function applyWindowTheme() {

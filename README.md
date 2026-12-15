@@ -4,15 +4,17 @@
 
 想和球友每周五晚打两小时？候羽帮你查看北航学院路、沙河两个校区的羽毛球场。你可以找出**同一块场地连续可约的两小时**，点场号制作约球卡，或者等有人退订时收飞书提醒。预约和付款由你在北航官网完成。
 
-## 下载 v3.0.0
+## 下载 v3.1.0 · 暮山
+
+浅色看落日与飞鸟，深色看月亮与星光。左下角可以一键切换。陶土色标出提醒时段，灰绿色场号可以点开制作约球卡。[观看 15 秒实机演示](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-Preview.mp4)
 
 | 电脑 | 下载 | 打开 |
 | --- | --- | --- |
-| <img src="docs/platforms/apple.svg" width="16" alt=""> Mac · macOS 13 及以上 | [Apple 芯片（M 系列）](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-macOS-arm64.zip) · [Intel 芯片](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-macOS-x64.zip) | 解压，打开「候羽」 |
-| <img src="docs/platforms/windows.svg" width="16" alt=""> Windows 10 / 11 | [Windows x64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-Windows-x64.zip) | 解压整个文件夹，打开 `Houyu.exe` |
-| <img src="docs/platforms/linux.svg" width="16" alt=""> Ubuntu 22.04 / 24.04 | [Linux amd64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-Linux-amd64.deb) | 安装 DEB，在应用菜单打开「候羽」 |
+| <img src="docs/platforms/apple.svg" width="16" alt=""> Mac · macOS 13 及以上 | [Apple 芯片（M 系列）](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-macOS-arm64.zip) · [Intel 芯片](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-macOS-x64.zip) | 解压，打开「候羽」 |
+| <img src="docs/platforms/windows.svg" width="16" alt=""> Windows 10 / 11 | [Windows x64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-Windows-x64.zip) | 解压整个文件夹，打开 `Houyu.exe` |
+| <img src="docs/platforms/linux.svg" width="16" alt=""> Ubuntu 22.04 / 24.04 | [Linux amd64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-Linux-amd64.deb) | 安装 DEB，在应用菜单打开「候羽」 |
 
-[版本说明](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/tag/v3.0.0) · [SHA-256 校验文件](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-SHA256SUMS.txt) · [源码包](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-Source.zip)
+[版本说明](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/tag/v3.1.0) · [SHA-256 校验文件](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-SHA256SUMS.txt) · [源码包](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.1.0/Houyu-Source.zip)
 
 升级前，请从菜单栏或托盘退出旧版。已有校区、检查间隔、提醒目标和飞书连接会保留，学校账号需要重新登录。Mac 包为临时签名，尚未公证，Windows 包尚无发布者签名。
 
@@ -24,7 +26,7 @@
 </picture>
 
 1. **挑时段。** 按日期、场馆和上午、下午或晚上筛选。想在同一块场地打满两小时，就点 **连打 2 小时**。右侧会显示一块场地的合计价格。
-2. **约球友。** 点 **复制场次** 把筛选结果粘贴进群，或点绿色场号生成一张 **约球卡**。可以复制图片或另存为 1080 × 1200 的 PNG。图片只在本机生成。
+2. **约球友。** 点 **复制场次** 把筛选结果粘贴进群，或点灰绿色场号生成一张 **约球卡**。可以复制图片或另存为 1080 × 1200 的 PNG。图片只在本机生成。
 3. **去订场。** 点表格里的场馆名或卡片下的 **官网预约**。如果还没有合适的场地，进入 **提醒目标**，选 **指定日期** 或 **每周重复**，再设置飞书通知。
 
 <p align="center">
@@ -32,7 +34,7 @@
   <img src="docs/invitation.png" width="28%" alt="示例约球卡，含时间、主馆 7 号场、合计费用和核验时刻">
 </p>
 
-上图使用示例数据。顶部显示整个校区的可约场次，筛选只作用于当前列表。飞书仍按保存的目标逐场判断。**约球卡不能用作预约凭证**，实际余量和价格以北航官网为准。
+截图与演示使用离线示例数据。顶部显示整个校区的可约场次，筛选只作用于当前列表。飞书仍按保存的目标逐场判断。**约球卡不能用作预约凭证**，实际余量和价格以北航官网为准。
 
 ## 使用手册
 

@@ -94,18 +94,23 @@ def icon(x, y, px):
         alpha = 1
 
     light = max(0, min(1, (.35 * x + .65 * y - 37) / 430))
-    color = blend((66, 124, 255), (20, 53, 194), light)
+    color = blend((139, 164, 151), (54, 82, 80), light)
+    # Layer the same foothills as the window artwork behind the shuttle.
+    ridge = 294 - 45 * math.sin(x / 101 + 2.1) + 11 * math.sin(x / 43)
+    near = 358 - 37 * math.sin(x / 88 - .8) + 8 * math.cos(x / 37)
+    color = blend(color, (51, 82, 79), .48 * opacity(ridge - y, px) / 255)
+    color = blend(color, (41, 67, 65), .55 * opacity(near - y, px) / 255)
     if px < 16:
         court = min(rounded_distance(x, y, *bounds, 9) for bounds in COURT_LINES)
-        color = blend(color, (190, 219, 255), .62 * opacity(court, px) / 255)
+        color = blend(color, (249, 234, 202), .69 * opacity(court, px) / 255)
     # A small offset underneath the ivory feathers gives the mark a printed relief.
     under = max(mark(x, y - 4, max(px, 7))) / 255
-    color = blend(color, (37, 59, 77), .36 * under)
+    color = blend(color, (31, 58, 51), .44 * under)
     feathers, cork = mark(x, y, px)
-    paper = blend((255, 255, 255), (233, 242, 255), light)
+    paper = blend((255, 254, 245), (247, 238, 216), light)
     color = blend(color, paper, feathers / 255)
-    color = blend(color, (218, 255, 102), cork / 255)
-    color = blend((27, 40, 52), color, face / alpha)
+    color = blend(color, (248, 201, 164), cork / 255)
+    color = blend((40, 53, 46), color, face / alpha)
     return (*color, round(alpha * 255))
 
 
