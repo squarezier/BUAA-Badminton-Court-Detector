@@ -79,6 +79,8 @@ case "$mode" in
     "${electron[@]}" test/desktop-production.cjs "$qa_dir/production"
     stage='renderer and timetable regression'
     "${electron[@]}" test/desktop-smoke.cjs "$qa_dir/smoke"
+    stage='weekly goals, availability filters and sharing'
+    "${electron[@]}" test/desktop-planner.cjs "$qa_dir/planner"
     ;;
   keyring)
     export GNOME_KEYRING_CONTROL="$XDG_RUNTIME_DIR/keyring"

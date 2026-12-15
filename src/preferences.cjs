@@ -82,6 +82,7 @@ class Preferences {
       const targets = stored.targets;
       if (campus !== stored.campus || seconds === null) this.warning = '校区或检查间隔已恢复默认，已保留提醒目标。';
       this.options = { campus, interval, targets: {} };
+      if (stored.theme === 'light' || stored.theme === 'dark') this.options.theme = stored.theme;
       if (targets !== undefined) {
         const readable = targets !== null && typeof targets === 'object' && !Array.isArray(targets);
         for (const id of Object.keys(CAMPUSES)) {

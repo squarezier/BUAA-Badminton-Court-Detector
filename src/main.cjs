@@ -1,13 +1,13 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, Tray, clipboard, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell } = require('electron');
 const fs = require('node:fs/promises');
 const { mkdirSync } = require('node:fs');
 const path = require('node:path');
 const { productName, version } = require('../package.json');
 const {
   CAMPUS_ORIGIN, LOGIN_URL, CAMPUSES, VENUES, venueUrl, intervalSeconds, validOptions, validTarget, targetFields,
-  calendarDates, beijingClock, validatedSnapshot,
+  calendarDates, beijingDay, beijingClock, validatedSnapshot,
 } = require('./courts.cjs');
 const { signedInOnBookingSite, readBookingPage } = require('./site-page.cjs');
 const { CourtMonitor, UserError, CampusRateLimit } = require('./monitor.cjs');
@@ -23,6 +23,8 @@ const PUSH_GUIDE = 'https://open.feishu.cn/document/client-docs/bot-v3/add-custo
 const WORLD = 1201;
 const appFiles = new Map([
   ['/index.html', 'text/html; charset=utf-8'], ['/styles.css', 'text/css; charset=utf-8'],
+  ['/availability.js', 'text/javascript; charset=utf-8'],
+  ['/invitation.js', 'text/javascript; charset=utf-8'],
   ['/renderer.js', 'text/javascript; charset=utf-8'], ['/icon.png', 'image/png'],
 ].map(([file, type]) => [new URL(file, UI).href, type]));
 const webPreferences = { sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, devTools: false, spellcheck: false, webviewTag: false };
@@ -88,7 +90,14 @@ async function appResponse(request) {
   const mime = appFiles.get(request.url);
   if (request.method !== 'GET' || !mime) return new Response('Not found', { status: 404 });
   const url = new URL(request.url);
-  const data = await fs.readFile(path.join(__dirname, 'ui', url.pathname.slice(1)));
+  let data = await fs.readFile(path.join(__dirname, 'ui', url.pathname.slice(1)));
+  // Restore the window's palette before the first paint, including after a renderer restart.
+  if (request.url === UI) {
+    const theme = prefs.options.theme;
+    if (theme === 'light' || theme === 'dark') {
+      data = data.toString('utf8').replace('<html ', `<html data-theme="${theme}" `);
+    }
+  }
   return new Response(data, { headers: {
     'content-type': mime,
     'x-content-type-options': 'nosniff',
@@ -363,8 +372,78 @@ async function saveMonitorOptions(options) {
   finally { editing = false; }
 }
 
+// nativeTheme.themeSource would also change the school login and the timetable's
+// computed colors. Limit the override to the app renderer and its window chrome.
+function windowColors() {
+  const { theme } = prefs.options;
+  const dark = theme ? theme === 'dark' : nativeTheme.shouldUseDarkColors;
+  return dark
+    ? { color: '#10141e', symbolColor: '#edf2ff' }
+    : { color: '#f4f6fb', symbolColor: '#243449' };
+}
+
+function applyWindowTheme() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const colors = windowColors();
+  mainWindow.setBackgroundColor(colors.color);
+  if (process.platform === 'win32') mainWindow.setTitleBarOverlay({ ...colors, height: 36 });
+}
+
+let exporting = false;
+async function exportInvitation(value) {
+  const { action, pixels } = value ?? {};
+  const width = 1080, height = 1200;
+  if ((action !== 'copy' && action !== 'save') || !(pixels instanceof Uint8ClampedArray) || !(pixels.buffer instanceof ArrayBuffer) ||
+      pixels.byteLength !== width * height * 4 || pixels.buffer.byteLength !== pixels.byteLength) {
+    throw new UserError('约球卡的格式或尺寸无效。');
+  }
+  if (exporting) throw new UserError('上一张约球卡还在导出，请稍候。');
+  exporting = true;
+  try {
+    // The IPC clone is private to this process. Convert canvas RGBA to an
+    // opaque BGRA bitmap. Only main-process encoded PNGs may reach disk.
+    const bitmap = Buffer.from(pixels.buffer);
+    for (let i = 0; i < bitmap.length; i += 4) {
+      const red = bitmap[i];
+      bitmap[i] = bitmap[i + 2];
+      bitmap[i + 2] = red;
+      bitmap[i + 3] = 255;
+    }
+    const image = nativeImage.createFromBitmap(bitmap, { width, height, scaleFactor: 1 });
+    if (image.isEmpty()) throw new UserError('约球卡生成失败，请重试。');
+    if (action === 'copy') {
+      clipboard.writeImage(image);
+      return true;
+    }
+    const now = Date.now();
+    const time = beijingClock(now).replace(':', '') + String(new Date(now).getUTCSeconds()).padStart(2, '0');
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: '保存约球卡', defaultPath: `候羽-约球卡-${beijingDay(now)}-${time}.png`,
+      filters: [{ name: 'PNG 图片', extensions: ['png'] }],
+    });
+    if (canceled) return false;
+    if (!filePath || !path.isAbsolute(filePath) || path.extname(filePath).toLowerCase() !== '.png' ||
+        (process.platform === 'win32' && path.basename(filePath).includes(':'))) {
+      throw new UserError('请使用 .png 文件名保存约球卡。');
+    }
+    const png = image.toPNG();
+    if (!png.length) throw new UserError('约球卡生成失败，请重试。');
+    // Exclusive creation also protects existing files and symlinks if the
+    // destination changes after the user closes the native save dialog.
+    await fs.writeFile(filePath, png, { flag: 'wx', mode: 0o600, flush: true });
+    return true;
+  } catch (error) {
+    if (error instanceof UserError) throw error;
+    if (error.code === 'EEXIST') throw new UserError('文件已存在，请换个名称保存。');
+    throw new UserError(action === 'copy' ? '复制约球卡失败，请重试。' : '约球卡保存失败，请检查保存位置。');
+  } finally {
+    exporting = false;
+  }
+}
+
 function setupIpc() {
   handle('state', () => viewState(monitor.state()));
+  handle('export-invitation', exportInvitation);
   handle('login', () => openCampus(LOGIN_URL, true));
   handle('open-venue', id => {
     if (typeof id !== 'string' || !Object.hasOwn(VENUES, id)) throw new UserError('场馆无效。');
@@ -391,6 +470,14 @@ function setupIpc() {
     if (!validOptions(options)) throw new UserError('请选择有效的校区和检查频率。');
     if (monitor.running && options.campus !== monitor.options.campus) throw new UserError('请先暂停监控再切换校区。');
     await saveMonitorOptions({ ...monitor.options, campus: options.campus, interval: intervalSeconds(options.interval) / 60 });
+  });
+  handle('theme', async theme => {
+    if (!['system', 'light', 'dark'].includes(theme)) throw new UserError('请选择有效的外观。');
+    const options = { ...monitor.options };
+    if (theme === 'system') delete options.theme;
+    else options.theme = theme;
+    await saveMonitorOptions(options);
+    applyWindowTheme();
   });
   handle('target', async value => {
     const { campus, target } = value ?? {};
@@ -468,9 +555,6 @@ async function initialize() {
   monitor.setDelivery(Boolean(prefs.provider), Boolean(prefs.encrypted), prefs.warning);
   setupIpc();
 
-  const windowColors = () => nativeTheme.shouldUseDarkColors
-    ? { color: '#262b2d', symbolColor: '#e5e5dc' }
-    : { color: '#f9f7f2', symbolColor: '#445461' };
   const nativeTitleBar = process.platform === 'darwin'
     ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 17, y: 13 } }
     : process.platform === 'win32'
@@ -478,15 +562,11 @@ async function initialize() {
       : {};
   mainWindow = new BrowserWindow({
     ...nativeTitleBar,
-    width: 1060, height: 720, minWidth: 760, minHeight: 630, title: productName, icon: ICON,
+    width: 1140, height: 792, minWidth: 760, minHeight: 630, title: productName, icon: ICON,
     show: false, backgroundColor: windowColors().color, autoHideMenuBar: true,
     webPreferences: { ...webPreferences, session: uiSession, preload: path.join(__dirname, 'preload.cjs') },
   });
-  nativeTheme.on('updated', () => {
-    if (mainWindow.isDestroyed()) return;
-    mainWindow.setBackgroundColor(windowColors().color);
-    if (process.platform === 'win32') mainWindow.setTitleBarOverlay({ ...windowColors(), height: 36 });
-  });
+  nativeTheme.on('updated', applyWindowTheme);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   mainWindow.webContents.on('will-frame-navigate', event => event.preventDefault());

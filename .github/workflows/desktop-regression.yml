@@ -87,6 +87,8 @@ jobs:
         run: node node_modules/electron/cli.js test/desktop-production.cjs "${{ runner.temp }}/houyu-app"
       - name: Replay timetable layouts and check native controls
         run: node node_modules/electron/cli.js test/desktop-smoke.cjs "${{ runner.temp }}/houyu-ui"
+      - name: Verify weekly goals, availability filters and sharing
+        run: node node_modules/electron/cli.js test/desktop-planner.cjs "${{ runner.temp }}/houyu-planner"
       - if: runner.os == 'Windows'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -202,7 +204,7 @@ jobs:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

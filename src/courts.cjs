@@ -82,21 +82,27 @@ function validTime(value) {
 }
 
 function validTarget(target) {
-  if (!target) return false;
+  if (!target || typeof target !== 'object' || Array.isArray(target)) return false;
+  if ('weekly' in target && (!Object.hasOwn(target, 'weekly') || typeof target.weekly !== 'boolean')) return false;
   const { date, start, end } = target;
   if (typeof date !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date)) return false;
   const day = Date.parse(`${date}T00:00:00+08:00`);
   return Number.isFinite(day) && beijingDay(day) === date && validTime(start) && validTime(end) && start < end;
 }
 
-function targetFields({ date, start, end }) {
-  return { date, start, end };
+function targetFields({ date, start, end, weekly }) {
+  return weekly === true ? { date, start, end, weekly: true } : { date, start, end };
 }
 
 function matchesTarget(slot, target) {
   // A missing target means all reopenings. A damaged saved target mutes this campus until repaired.
   if (target === undefined) return true;
-  return Boolean(target && slot.date === target.date && slot.start >= target.start && slot.end <= target.end);
+  if (!target || !(slot.start >= target.start && slot.end <= target.end)) return false;
+  if (slot.date === target.date) return true;
+  if (target.weekly !== true || slot.date < target.date) return false;
+  // Both ISO dates are Beijing calendar labels. Comparing date-only values in UTC
+  // keeps the week length constant even on a computer that observes DST.
+  return (Date.parse(slot.date) - Date.parse(target.date)) % (7 * DAY_MS) === 0;
 }
 
 function startsAt({ date, start }) {

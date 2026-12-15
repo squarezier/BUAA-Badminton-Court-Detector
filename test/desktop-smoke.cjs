@@ -265,7 +265,7 @@ async function run() {
     event.sender.send('courtwatch:state', { ...state, options: { ...state.options, targets: { [campus]: target } } });
     return { ok: true };
   });
-  const assets = { '/index.html': 'text/html', '/styles.css': 'text/css', '/renderer.js': 'text/javascript', '/icon.png': 'image/png' };
+  const assets = { '/index.html': 'text/html', '/styles.css': 'text/css', '/renderer.js': 'text/javascript', '/availability.js': 'text/javascript', '/invitation.js': 'text/javascript', '/icon.png': 'image/png' };
   session.defaultSession.protocol.handle('courtwatch', async request => {
     const item = new URL(request.url).pathname;
     if (!Object.hasOwn(assets, item)) return new Response('Not found', { status: 404 });

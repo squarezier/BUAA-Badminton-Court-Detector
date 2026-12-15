@@ -94,17 +94,17 @@ def icon(x, y, px):
         alpha = 1
 
     light = max(0, min(1, (.35 * x + .65 * y - 37) / 430))
-    color = blend((102, 132, 151), (55, 83, 106), light)
+    color = blend((66, 124, 255), (20, 53, 194), light)
     if px < 16:
         court = min(rounded_distance(x, y, *bounds, 9) for bounds in COURT_LINES)
-        color = blend(color, (179, 198, 199), .72 * opacity(court, px) / 255)
+        color = blend(color, (190, 219, 255), .62 * opacity(court, px) / 255)
     # A small offset underneath the ivory feathers gives the mark a printed relief.
     under = max(mark(x, y - 4, max(px, 7))) / 255
     color = blend(color, (37, 59, 77), .36 * under)
     feathers, cork = mark(x, y, px)
-    paper = blend((255, 253, 243), (234, 232, 217), light)
+    paper = blend((255, 255, 255), (233, 242, 255), light)
     color = blend(color, paper, feathers / 255)
-    color = blend(color, (225, 201, 172), cork / 255)
+    color = blend(color, (218, 255, 102), cork / 255)
     color = blend((27, 40, 52), color, face / alpha)
     return (*color, round(alpha * 255))
 

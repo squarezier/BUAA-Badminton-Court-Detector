@@ -2,17 +2,37 @@
 <h1 align="center">候羽</h1>
 <p align="center">北航羽毛球退订提醒 · BUAA Badminton Court Detector</p>
 
-比如你想在学院路打周五晚上的球，就把提醒目标设成周五 18:00–20:00。主馆或训练馆有符合条件的场次从已约变为可约时，候羽会把时段和场号发到你的飞书群。点消息底部的场馆名，就能去北航官网订场。
+想和球友每周五晚打两小时？候羽帮你查看北航学院路、沙河两个校区的羽毛球场。你可以找出**同一块场地连续可约的两小时**，点场号制作约球卡，或者等有人退订时收飞书提醒。预约和付款由你在北航官网完成。
 
-## 下载 v2.3.0
+## 下载 v3.0.0
 
 | 电脑 | 下载 | 打开 |
 | --- | --- | --- |
-| <img src="docs/platforms/apple.svg" width="16" alt=""> Mac · macOS 13 及以上 | [Apple 芯片（M 系列）](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v2.3.0/Houyu-macOS-arm64.zip) · [Intel 芯片](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v2.3.0/Houyu-macOS-x64.zip) | 解压，打开「候羽」 |
-| <img src="docs/platforms/windows.svg" width="16" alt=""> Windows 10 / 11 | [Windows x64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v2.3.0/Houyu-Windows-x64.zip) | 解压整个文件夹，打开 `Houyu.exe` |
-| <img src="docs/platforms/linux.svg" width="16" alt=""> Ubuntu 22.04 / 24.04 | [Linux amd64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v2.3.0/Houyu-Linux-amd64.deb) | 安装 DEB，在应用菜单打开「候羽」 |
+| <img src="docs/platforms/apple.svg" width="16" alt=""> Mac · macOS 13 及以上 | [Apple 芯片（M 系列）](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-macOS-arm64.zip) · [Intel 芯片](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-macOS-x64.zip) | 解压，打开「候羽」 |
+| <img src="docs/platforms/windows.svg" width="16" alt=""> Windows 10 / 11 | [Windows x64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-Windows-x64.zip) | 解压整个文件夹，打开 `Houyu.exe` |
+| <img src="docs/platforms/linux.svg" width="16" alt=""> Ubuntu 22.04 / 24.04 | [Linux amd64](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-Linux-amd64.deb) | 安装 DEB，在应用菜单打开「候羽」 |
 
-[版本说明](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/tag/v2.3.0) · [SHA-256 校验文件](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v2.3.0/Houyu-SHA256SUMS.txt) · [源码包](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v2.3.0/Houyu-Source.zip)
+[版本说明](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/tag/v3.0.0) · [SHA-256 校验文件](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-SHA256SUMS.txt) · [源码包](https://github.com/squarezier/BUAA-Badminton-Court-Detector/releases/download/v3.0.0/Houyu-Source.zip)
+
+升级前，请从菜单栏或托盘退出旧版。已有校区、检查间隔、提醒目标和飞书连接会保留，学校账号需要重新登录。Mac 包为临时签名，尚未公证，Windows 包尚无发布者签名。
+
+## 找一块能连打的场地
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/monitor-dark.png">
+  <img src="docs/monitor.png" width="960" alt="学院路空场表。筛选栏有场馆、时段、连打两小时和只看目标，下方绿色数字代表可约的场号。">
+</picture>
+
+1. **挑时段。** 按日期、场馆和上午、下午或晚上筛选。想在同一块场地打满两小时，就点 **连打 2 小时**。右侧会显示一块场地的合计价格。
+2. **约球友。** 点 **复制场次** 把筛选结果粘贴进群，或点绿色场号生成一张 **约球卡**。可以复制图片或另存为 1080 × 1200 的 PNG。图片只在本机生成。
+3. **去订场。** 点表格里的场馆名或卡片下的 **官网预约**。如果还没有合适的场地，进入 **提醒目标**，选 **指定日期** 或 **每周重复**，再设置飞书通知。
+
+<p align="center">
+  <img src="docs/continuous.png" width="65%" alt="两小时连场示例，后天 18 至 20 点主馆 7 号和 9 号都能连打，每块合计 55 元">
+  <img src="docs/invitation.png" width="28%" alt="示例约球卡，含时间、主馆 7 号场、合计费用和核验时刻">
+</p>
+
+上图使用示例数据。顶部显示整个校区的可约场次，筛选只作用于当前列表。飞书仍按保存的目标逐场判断。**约球卡不能用作预约凭证**，实际余量和价格以北航官网为准。
 
 ## 使用手册
 
@@ -59,16 +79,13 @@
 
 ### 开始监控
 
-打开 **场地监控**，选 **学院路** 或 **沙河**，点 **开始监控**。想等周五晚上的球，就从左栏进入 **提醒目标**，选好日期、开始和结束时间，点 **保存目标**。同一校区里，落在这段时间内的所有场号都算。
+打开 **场地监控**，选 **学院路** 或 **沙河**，点 **开始监控**。学院路有主馆和训练馆，沙河综合馆有数字场和 B 区场。查看空场无需先连接飞书。
 
-窗口较窄或界面放大时，点顶部的 **导航与设置** 可以展开左栏。喜欢静态界面，可以在系统设置中开启「减少动态效果」。切页、调整时间带和展开侧栏都会立即完成。
+打开 **提醒目标**，选 **每周重复**、本周五和 **晚场 18–20**，再点 **保存目标**。从选定日期开始，每周五 18:00–20:00 内的退订都符合这个时间条件。也可以手动改起止时间。右侧显示已保存的时间段和下次日期，有匹配时可点 **查看场次**。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/monitor-dark.png">
-  <img src="docs/monitor.png" width="920" alt="学院路首页，表格上方显示周五 18:00–20:00 的提醒目标，符合时段的行列出可约场号">
-</picture>
+<img src="docs/target.png" width="860" alt="每周五 18:00–20:00 重复提醒，右侧显示下次日期与目标内的可约场次">
 
-保存后，「当前提醒范围」的表盘和时间带会标出这两小时。回到场地监控，空场表上方也会显示你等的日期和时间。表内写着「目标内」的行符合提醒范围，**绿色数字是可约场号**。表格右上角的日期只用来翻看空场。学院路看主馆和训练馆，沙河看综合馆的数字场和 B 区场。
+左下角可选择跟随系统、浅色或深色。窗口较窄或界面放大时，点 **导航与设置** 展开侧栏。打开系统的「减少动态效果」后，切换、筛选和展开约球卡都会立即完成。
 
 等场时让电脑保持唤醒、联网。关掉窗口后，可以从菜单栏或系统托盘里的候羽图标查看当前校区和监控状态。退出候羽后，监控随之停止。
 

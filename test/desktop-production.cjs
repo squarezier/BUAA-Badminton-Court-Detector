@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, Menu, powerMonitor, safeStorage, session } = require('electron');
+const { app, BrowserWindow, Menu, nativeImage, nativeTheme, powerMonitor, safeStorage, session } = require('electron');
 const { beijingDay, calendarDates } = require('../src/courts.cjs');
 const { Preferences } = require('../src/preferences.cjs');
 const nativeVault = Object.fromEntries(['isAsyncEncryptionAvailable', 'encryptStringAsync', 'decryptStringAsync']
@@ -118,6 +118,68 @@ const mocked = app.whenReady().then(async () => {
 const deadline = setTimeout(() => fail(new Error('Desktop end-to-end test timed out')), 180000);
 function fail(error) { process.stderr.write(`${error.stack}\n`); app.exit(1); }
 
+const clipboard = {}, dialog = {};
+async function checkInvitations(win) {
+  const js = code => win.webContents.executeJavaScript(code);
+  const directory = fs.mkdtempSync(path.join(profile, 'invitation-'));
+  const destination = path.join(directory, 'card.png');
+  let copied, requested, selected = { canceled: true, filePath: destination };
+  clipboard.writeImage = image => { copied = image; };
+  dialog.showSaveDialog = async (owner, options) => {
+    assert.equal(owner, win);
+    requested = options;
+    return selected;
+  };
+  const send = action => js(`(() => {
+    const pixels = new ImageData(1080, 1200).data;
+    pixels.set([237, 92, 17, 255, 33, 2, 198, 32]);
+    pixels.set([10, 20, 30, 255], pixels.length - 4);
+    return window.courtWatch.exportInvitation('${action}', pixels);
+  })()`);
+  function checkImage(image) {
+    assert.deepEqual(image.getSize(), { width: 1080, height: 1200 });
+    const bitmap = image.toBitmap();
+    assert.deepEqual([...bitmap.subarray(0, 8)], [17, 92, 237, 255, 198, 2, 33, 255]);
+    assert.deepEqual([...bitmap.subarray(-4)], [30, 20, 10, 255]);
+  }
+  for (const invalid of ['new Uint8Array(1080 * 1200 * 4)', 'new Uint8ClampedArray(40)', '{ filePath: "card.png" }']) {
+    await assert.rejects(js(`window.courtWatch.exportInvitation('save', ${invalid})`), /格式或尺寸无效/);
+  }
+  await assert.rejects(send('write'), /格式或尺寸无效/);
+  assert.equal(requested, undefined);
+  assert.equal(copied, undefined);
+  assert.equal(await send('copy'), true);
+  checkImage(copied);
+  clipboard.writeImage = () => { throw new Error('fixture clipboard unavailable'); };
+  await assert.rejects(send('copy'), /复制约球卡失败/);
+  cases++;
+
+  assert.equal(await send('save'), false);
+  assert.deepEqual(requested.filters.map(item => item.extensions), [['png']]);
+  assert.match(requested.defaultPath, /^候羽-约球卡-\d{4}-\d{2}-\d{2}-\d{6}\.png$/);
+  assert.deepEqual(fs.readdirSync(directory), []);
+  selected = { canceled: false, filePath: path.join(directory, 'not-an-image.txt') };
+  await assert.rejects(send('save'), /\.png/);
+  assert.deepEqual(fs.readdirSync(directory), []);
+  selected.filePath = destination;
+  assert.equal(await send('save'), true);
+  const png = fs.readFileSync(destination);
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  checkImage(nativeImage.createFromBuffer(png));
+  cases++;
+
+  const existing = path.join(directory, 'existing.png');
+  fs.writeFileSync(existing, 'keep this file');
+  selected.filePath = existing;
+  await assert.rejects(send('save'), /文件已存在/);
+  assert.equal(fs.readFileSync(existing, 'utf8'), 'keep this file');
+  selected.filePath = path.join(directory, 'missing-folder', 'card.png');
+  await assert.rejects(send('save'), /保存失败/);
+  dialog.showSaveDialog = async () => { throw new Error('fixture dialog unavailable'); };
+  await assert.rejects(send('save'), /保存失败/);
+  cases++;
+}
+
 async function run(win) {
   await mocked;
   let defaultSelectionPrevented = false;
@@ -162,6 +224,7 @@ async function run(win) {
   assert.equal(win.webContents.session.getStoragePath(), null);
   assert.equal(await js("typeof window.require === 'undefined' && typeof window.process === 'undefined' && !customElements.get('webview')"), true);
   cases++;
+  await checkInvitations(win);
 
   loginFailure = 'network';
   const warning = once(process, 'warning', { signal: AbortSignal.timeout(10000) });
@@ -298,6 +361,25 @@ async function run(win) {
   assert.equal(pushed.length, 1);
   cases++;
 
+  // Pass actual canvas pixels through the isolated bridge and compare both
+  // export routes with the on-screen invitation for this available court.
+  const picture = path.join(fs.mkdtempSync(path.join(profile, 'poster-')), 'invite.png');
+  let copiedCard;
+  clipboard.writeImage = image => { copiedCard = image; };
+  dialog.showSaveDialog = async () => ({ canceled: false, filePath: picture });
+  const cardNote = () => js("document.querySelector('#invitation-note').textContent");
+  await click('#rows .court-number');
+  await click('#copy-card');
+  await waitFor(async () => (await cardNote()).includes('已复制'), 'copied the rendered invitation');
+  await click('#save-card');
+  await waitFor(async () => (await cardNote()).includes('已保存'), 'saved the rendered invitation');
+  const onDisk = nativeImage.createFromBuffer(fs.readFileSync(picture));
+  assert.deepEqual(onDisk.getSize(), { width: 1080, height: 1200 });
+  assert.ok(onDisk.toBitmap().equals(copiedCard.toBitmap()));
+  await click('#close-invitation');
+  assert.equal(pushed.length, 1);
+  cases++;
+
   await js(`const field = document.querySelector('#interval'); field.value = '37'; field.dispatchEvent(new Event('input')); document.querySelector('#interval-form').requestSubmit()`);
   const adjusted = await waitFor(view => view.options.interval === 37 && view.nextAt !== null, 'custom interval while watching');
   assert.ok(adjusted.nextAt > Date.now() + 36 * 60000);
@@ -365,6 +447,40 @@ async function run(win) {
   await waitFor(bookingWindow, 'official booking window');
   assert.equal(await bookingWindow().webContents.executeJavaScript("typeof window.courtWatch === 'undefined' && typeof window.require === 'undefined' && typeof window.process === 'undefined'"), true);
   assert.equal((await state()).auth, 'signed-in');
+
+  // Keep the real IPC bridge, settings file and two isolated windows in this check.
+  const schoolDark = () => bookingWindow().webContents.executeJavaScript("matchMedia('(prefers-color-scheme: dark)').matches");
+  const originalSchoolDark = await schoolDark();
+  const originalTheme = nativeTheme.themeSource;
+  const appScheme = () => js('getComputedStyle(document.documentElement).colorScheme');
+  const systemScheme = await appScheme();
+  const original = await state();
+  const scans = loads;
+  assert.equal(Object.hasOwn(original.options, 'theme'), false);
+  for (const invalid of ['auto', null, { theme: 'light' }]) {
+    await assert.rejects(js(`window.courtWatch.saveTheme(${JSON.stringify(invalid)})`), /有效的外观/);
+  }
+  for (const theme of ['dark', 'light', 'system']) {
+    await js(`window.courtWatch.saveTheme('${theme}')`);
+    const expected = theme === 'system' ? original.options : { ...original.options, theme };
+    const view = await state();
+    assert.deepEqual(view.options, expected);
+    assert.equal(view.nextAt, original.nextAt);
+    assert.deepEqual(view.rows, original.rows);
+    assert.deepEqual(JSON.parse(fs.readFileSync(settings, 'utf8')).options, expected);
+    assert.equal(storedCiphertext(), feishuCiphertext.toString('base64'));
+    const reopened = new Preferences(settings, safeStorage);
+    await reopened.load();
+    assert.deepEqual(reopened.options, expected);
+    assert.equal(nativeTheme.themeSource, originalTheme);
+    assert.equal(await schoolDark(), originalSchoolDark);
+    const expectedScheme = theme === 'system' ? systemScheme : theme;
+    await waitFor(async () => await appScheme() === expectedScheme, `app theme ${theme}`);
+  }
+  assert.equal(loads, scans);
+  assert.equal(pushed.length, 2);
+  cases++;
+
   expired = true;
   wake();
   const last = await waitFor(view => view.auth === 'expired', 'sign-in expires');
@@ -553,17 +669,19 @@ app.on('browser-window-created', (_event, window) => {
   });
 });
 
-if (process.platform === 'linux') {
-  // Some desktop sessions have no usable status notifier. Exercise the same
-  // entry point, replacing only the tray constructor in its Electron import.
+{
+  // Never touch the user's clipboard or show a native save dialog in these
+  // tests. Also exercise Linux desktop sessions without a status notifier.
   const { Module } = require('node:module');
   const desktop = Object.create(require('electron'), {
-    Tray: { value: class { constructor() { throw new Error('System tray unavailable'); } } },
+    clipboard: { value: clipboard },
+    dialog: { value: dialog },
+    ...(process.platform === 'linux' ? {
+      Tray: { value: class { constructor() { throw new Error('System tray unavailable'); } } },
+    } : {}),
   });
   const filename = require.resolve('../src/main.cjs');
   const entry = new Module(filename, module);
   entry.require = id => id === 'electron' ? desktop : Module.prototype.require.call(entry, id);
   entry.load(filename);
-} else {
-  require('../src/main.cjs');
 }

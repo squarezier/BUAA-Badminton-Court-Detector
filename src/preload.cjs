@@ -28,6 +28,14 @@ if (process.isMainFrame && location.href === 'courtwatch://app/index.html') cont
   start: () => invoke('start'),
   pause: () => invoke('pause'),
   saveOptions: options => invoke('options', options),
+  saveTheme: theme => invoke('theme', theme),
+  exportInvitation: async (action, pixels) => {
+    if ((action !== 'copy' && action !== 'save') || !(pixels instanceof Uint8ClampedArray) || !(pixels.buffer instanceof ArrayBuffer) ||
+        pixels.byteLength !== 1080 * 1200 * 4 || pixels.buffer.byteLength !== pixels.byteLength) {
+      throw new Error('约球卡的格式或尺寸无效。');
+    }
+    return invoke('export-invitation', { action, pixels });
+  },
   saveTarget: (campus, target) => invoke('target', { campus, target }),
   connectPush: connection => invoke('push-connect', connection),
   testPush: () => invoke('push-test'),

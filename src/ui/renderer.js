@@ -21,6 +21,13 @@ let pushError = '';
 let testingPush = false;
 let editorVersion;
 let editorDay;
+let editorOccurrence;
+let weeklyDraft = false;
+let continuous = false;
+let targetOnly = false;
+let visibleRows = [];
+let invitation;
+let exporting = false;
 let targetDirty = false;
 let replacingConnection = false;
 let bookingVenues = '';
@@ -208,10 +215,52 @@ function shortDay(value) {
   return `${Number(month)}月${Number(day)}日 ${weekday.format(new Date(`${value}T12:00:00+08:00`))}`;
 }
 
+function nextOccurrenceEnd(target, now) {
+  if (!target) return 0;
+  const first = Date.parse(`${target.date}T${target.end}:00+08:00`);
+  if (!target.weekly || first > now) return first;
+  const week = 7 * 86400000;
+  return first + (Math.floor((now - first) / week) + 1) * week;
+}
+
+function setPressed(button, selected) {
+  if (button.getAttribute('aria-pressed') !== String(selected)) button.setAttribute('aria-pressed', String(selected));
+}
+
+function renderDraft() {
+  const date = get('target-date').value;
+  const start = get('target-start').value;
+  const end = get('target-end').value;
+  setPressed(get('target-weekly'), weeklyDraft);
+  setPressed(get('target-once'), !weeklyDraft);
+  text('date-label', weeklyDraft ? '首次日期' : '日期');
+  for (const button of get('date-presets').children) setPressed(button, button.dataset.day === date);
+  for (const button of get('time-presets').children) {
+    setPressed(button, button.dataset.start === start && button.dataset.end === end);
+  }
+  const day = new Date(`${date}T12:00:00+08:00`);
+  const rule = weeklyDraft && Number.isFinite(day.getTime()) ? `每${weekday.format(day)}重复。` : '';
+  text('draft-summary', rule + '按北京时间，场次须完整落在时段内。');
+}
+
+function renderDatePresets(now) {
+  get('date-presets').replaceChildren(...['今天', '明天', '后天'].map((label, offset) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const day = isoDay.format(now + offset * 86400000);
+    button.dataset.day = day;
+    button.textContent = label;
+    button.title = shortDay(day);
+    button.setAttribute('aria-label', `${label}，${button.title}`);
+    return button;
+  }));
+}
+
 function renderTarget(options, venues, now) {
   const target = options.targets?.[options.campus];
   const version = JSON.stringify([options.campus, target === undefined ? 'all' : target]);
-  const endsAt = target ? Date.parse(`${target.date}T${target.end}:00+08:00`) : 0;
+  const endsAt = nextOccurrenceEnd(target, now);
+  const occurrence = target?.weekly ? isoDay.format(endsAt) : target?.date;
   const expired = Boolean(target && endsAt <= now);
   const mode = target ? (expired ? 'expired' : 'active') : (target === null ? 'invalid' : 'all');
   const campus = campusNames[options.campus];
@@ -226,6 +275,7 @@ function renderTarget(options, venues, now) {
     const yearLabel = year === today.slice(0, 4) ? '' : `${year}年`;
     range = `${yearLabel}${shortDay(target.date)}${expired ? ' · 已结束' : ''}`;
     place = `${target.start}–${target.end}`;
+    if (target.weekly) range = `每${weekday.format(endsAt)}`;
     if (expired) note = '目标已结束。修改日期或移除目标后可继续接收提醒。';
   } else if (target === null) {
     range = '目标无法读取';
@@ -233,10 +283,13 @@ function renderTarget(options, venues, now) {
     note = '请重新保存或移除目标。';
   }
   text('target-campus', campus);
+  get('next-target').hidden = !target?.weekly;
+  const nextDate = target?.weekly ? (occurrence.slice(0, 4) === today.slice(0, 4) ? '' : occurrence.slice(0, 4) + '年') + shortDay(occurrence) : '';
+  text('next-target', nextDate ? `下次目标 · ${nextDate}` : '');
   get('target-summary').dataset.state = mode;
   get('saved-heading').parentElement.dataset.state = mode;
   text('saved-range', range);
-  text('shortcut-range', range);
+  text('shortcut-range', target?.weekly ? `${range} · ${nextDate.split(' ')[0]}` : range);
   text('saved-place', place);
   get('saved-place').classList.toggle('saved-hours', Boolean(target));
   const minute = clock => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
@@ -262,9 +315,11 @@ function renderTarget(options, venues, now) {
   get('clear-target').hidden = target === undefined;
   get('target-date').min = today;
   if (version !== editorVersion) targetDirty = false;
-  if (version !== editorVersion || (!target && !targetDirty && editorDay !== today)) {
+  if (editorDay !== today) renderDatePresets(now);
+  if (version !== editorVersion || (!targetDirty && (occurrence !== editorOccurrence || (!target && editorDay !== today)))) {
     editorVersion = version;
-    get('target-date').value = target?.date ?? isoDay.format(now + 86400000);
+    weeklyDraft = Boolean(target?.weekly);
+    get('target-date').value = occurrence ?? isoDay.format(now + 86400000);
     get('target-start').value = target?.start ?? '18:00';
     get('target-end').value = target?.end ?? '20:00';
     get('target-error').hidden = true;
@@ -272,6 +327,8 @@ function renderTarget(options, venues, now) {
     get('target-end').removeAttribute('aria-invalid');
   }
   editorDay = today;
+  editorOccurrence = occurrence;
+  renderDraft();
   for (const control of get('target-form').elements) control.disabled = busy;
   get('clear-target').disabled = busy;
   const nextMidnight = Date.parse(`${today}T00:00:00+08:00`) + 86400000;
@@ -334,16 +391,17 @@ function submitTarget(event) {
   const end = get('target-end').value;
   const error = get('target-error');
   const campus = current.options.campus;
-  const target = { date, start, end };
+  const target = weeklyDraft ? { date, start, end, weekly: true } : { date, start, end };
   void act(async () => {
     try {
       const previous = visibleBand();
       await app.saveTarget(campus, target);
+      targetDirty = false;
       error.hidden = true;
       if (activePage === 'target' && current.options.campus === campus) {
         settleBand(previous);
         reveal(get('saved-place'));
-        showToast('提醒目标已保存。');
+        showToast(target.weekly ? '每周提醒已保存。' : '提醒目标已保存。');
       }
     } catch (err) { text('target-error', err.message || '目标保存失败，请重试。'); error.hidden = false; }
   });
@@ -459,8 +517,16 @@ function renderTable(rows, venues, now) {
     courts.className = 'court-numbers';
     courts.setAttribute('role', 'group');
     courts.setAttribute('aria-label', `${slot.courts.join('、')}号`);
+    const when = `${shortDay(slot.date)} ${slot.start}–${slot.end} ${link.textContent}`;
     for (const court of slot.courts) {
-      const mark = document.createElement('span');
+      const mark = document.createElement('button');
+      mark.type = 'button';
+      mark.title = '生成约球卡';
+      mark.setAttribute('aria-haspopup', 'dialog');
+      mark.setAttribute('aria-label', `${when} ${court} 号场，生成约球卡`);
+      mark.dataset.slot = JSON.stringify([slot.date, slot.start, slot.end, slot.venue, slot.price, court]);
+      if (mark.dataset.slot === focusedSlot) restoreFocus = mark;
+      mark.addEventListener('click', () => openInvitation(slot, court, mark));
       mark.className = 'court-number';
       mark.textContent = court;
       courts.append(mark);
@@ -471,6 +537,141 @@ function renderTable(rows, venues, now) {
     row.querySelectorAll('td').forEach((cell, index) => cell.headers = `${dateCell.id} col-${columns[index]}`);
   }
   if (focusedSlot) (restoreFocus ?? get('schedule-title-label')).focus({ preventScroll: true });
+}
+
+function invitationAvailable() {
+  if (!invitation || current.auth !== 'signed-in' || current.options.campus !== invitation.campus) return false;
+  const { slot, court } = invitation;
+  return visibleRows.some(row => row.date === slot.date && row.start === slot.start && row.end === slot.end &&
+    row.venue === slot.venue && row.price === slot.price && row.courts.includes(court));
+}
+
+function updateInvitation() {
+  const dialog = get('invitation');
+  if (!dialog.open) return;
+  if (current.auth !== 'signed-in' || current.options.campus !== invitation?.campus) {
+    dialog.close();
+    return;
+  }
+  const valid = invitationAvailable();
+  const changed = dialog.classList.contains('unavailable');
+  dialog.classList.toggle('unavailable', !valid);
+  get('copy-card').disabled = get('save-card').disabled = exporting || !valid;
+  if (!valid) text('invitation-note', '余量或价格已变，暂时无法分享。请回到列表重新选择。');
+  else if (changed) {
+    window.drawInvitation(get('poster'), { ...invitation.slot, court: invitation.court, campus: invitation.campus, lastAt: current.lastAt });
+    text('invitation-note', '该场次已恢复可约，请到官网确认。');
+  }
+}
+
+function openInvitation(slot, court, button) {
+  if (exporting || !current.lastAt) return;
+  const dialog = get('invitation');
+  invitation = { slot, court, campus: current.options.campus, trigger: button.dataset.slot };
+  const poster = get('poster');
+  window.drawInvitation(poster, { ...slot, court, campus: invitation.campus, lastAt: current.lastAt });
+  poster.setAttribute('aria-label', `${campusNames[invitation.campus]}${venueNames[slot.venue]} ${court} 号场，${shortDay(slot.date)} ${slot.start}–${slot.end}，合计 ${slot.price} 元，尚未预约`);
+  text('invitation-note', '发给球友，一起确认时间。预约请前往北航官网。');
+  dialog.classList.remove('unavailable');
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  updateInvitation();
+  playMotion(dialog, 'houyu-invite', [
+    { opacity: .4, transform: 'translateY(16px) scale(.96) rotate(-1.4deg)' },
+    { opacity: 1, transform: 'none' },
+  ], 280);
+}
+
+async function exportInvitation(action) {
+  if (exporting || !get('invitation').open) return;
+  render();
+  if (!invitationAvailable()) return;
+  const card = invitation;
+  const canvas = get('poster');
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  exporting = true;
+  updateInvitation();
+  try {
+    const exported = await app.exportInvitation(action, pixels);
+    if (exported && card === invitation && invitationAvailable()) {
+      text('invitation-note', action === 'copy' ? '约球卡已复制，可以粘贴给球友了。' : '约球卡已保存为 PNG 图片。');
+      reveal(get('invitation-note'));
+    }
+  } catch (error) {
+    if (card === invitation && invitationAvailable()) text('invitation-note', error.message || '导出图片失败，请重试。');
+  } finally {
+    exporting = false;
+    updateInvitation();
+  }
+}
+
+function resetFilters() {
+  viewedDate = '';
+  get('venue-filter').value = '';
+  get('period-filter').value = 'all';
+  continuous = targetOnly = false;
+}
+
+function applyFilters() {
+  render();
+  if (get('table-wrap').hidden) return reveal(get('empty'));
+  if (reducedMotion.matches) return;
+  for (const [index, row] of [...get('rows').rows].slice(0, 8).entries()) {
+    playMotion(row, 'houyu-filter', [
+      { opacity: .5, transform: 'translateY(7px)' },
+      { opacity: 1, transform: 'none' },
+    ], 185 + index * 21);
+  }
+}
+
+function filterSchedule(rows, anyResult) {
+  const { options, venues, lastAt } = current;
+  const hasTarget = get('target-summary').dataset.state === 'active';
+  if (!hasTarget) targetOnly = false;
+  const hits = hasTarget && anyResult ? Availability.count(rows.filter(row => row.inTarget)) : 0;
+  get('target-results').hidden = !hits;
+  if (hits) text('target-hits', `${current.running ? '目标内可约' : '上次核验'} ${hits} 场次`);
+  const venue = get('venue-filter').value;
+  const period = get('period-filter').value;
+  const filtered = Boolean(venue || period !== 'all' || continuous || targetOnly);
+  visibleRows = Availability.filter(rows, { date: viewedDate, venue, period, continuous, targetOnly });
+  get('venue-filter').hidden = venues.length < 2;
+  get('slot-tools').hidden = !anyResult && !filtered;
+  get('target-only').hidden = !hasTarget;
+  get('copy-slots').disabled = !visibleRows.length || !lastAt;
+  get('reset-filters').hidden = !filtered && !viewedDate;
+  setPressed(get('continuous'), continuous);
+  setPressed(get('target-only'), targetOnly);
+  const amount = Availability.count(visibleRows);
+  const note = continuous ? `可选 ${amount} 个方案 · 同馆同场号，价格为每块场地两小时合计`
+    : `筛选出 ${amount} 场次 · 仅筛选当前列表，提醒范围不变`;
+  const showNote = Boolean(anyResult && (filtered || viewedDate) && amount);
+  text('result-note', showNote ? note : '');
+  get('result-note').hidden = !showNote;
+  text('col-price', continuous ? '合计' : '价格');
+  return filtered;
+}
+
+// Copy only the current timetable in a user gesture. No clipboard-read permission
+// or generic clipboard bridge is granted to the renderer or booking website.
+function copyVisible() {
+  if (!current) return;
+  render();
+  const message = Availability.share(visibleRows, {
+    campus: current.options.campus, continuous, lastAt: current.lastAt, now: Date.now(),
+  });
+  if (!message) return showToast('没有可复制的场次，请重新检查。');
+  let copied = false;
+  const write = event => {
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', message);
+    copied = true;
+  };
+  document.addEventListener('copy', write, { once: true });
+  try { document.execCommand('copy'); }
+  catch { copied = false; }
+  finally { document.removeEventListener('copy', write); }
+  showToast(copied ? (message.includes('未列出') ? '已复制部分场次，缩小筛选范围可复制更多。' : '已复制场次，可以粘贴给球友了。') : '复制未完成，请重试。');
 }
 
 function render() {
@@ -520,6 +721,13 @@ function render() {
   text('monitor-action-label', running ? '暂停监控' : '开始监控');
   get('monitor-action').dataset.running = String(running);
   get('monitor-action').disabled = busy || !signedIn;
+  get('campus-hint').hidden = !running;
+  const theme = options.theme ?? 'system';
+  if (document.documentElement.dataset.theme !== theme) document.documentElement.dataset.theme = theme;
+  for (const button of document.querySelectorAll('.themes button[data-theme]')) {
+    setPressed(button, button.dataset.theme === theme);
+    button.disabled = busy;
+  }
   get('campus-field').disabled = busy || running;
   get('campus-field').title = running ? '暂停监控后可切换校区' : '';
   for (const input of document.querySelectorAll('input[name="campus"]')) input.checked = input.value === options.campus;
@@ -541,8 +749,9 @@ function render() {
   get('read-error').hidden = !errors.length;
   text('read-error', errors.map(venue => `${venueName(venue)} · ${venue.error || venue.unreadDates.map(showDate).join('、') + '的时段表待核验'}`).join('\n'));
   renderDateFilter(rows, dates, now);
-  const visibleRows = viewedDate ? rows.filter(row => row.date === viewedDate) : rows;
+  const filtered = filterSchedule(rows, anyResult);
   renderTable(visibleRows, venues, now);
+  updateInvitation();
   get('empty').hidden = visibleRows.length > 0;
   get('table-wrap').hidden = visibleRows.length === 0;
   if (!visibleRows.length) {
@@ -552,6 +761,24 @@ function render() {
     if (checking) title = '正在读取场地…';
     else if (errors.length) { title = '部分场地未能核验'; note = running ? '将在下轮检查时重试。' : ''; }
     else if (anyResult) title = viewedDate ? `${shortDay(viewedDate)}没有可约场次` : running ? '当前没有绿色可约场次' : '上次检查没有绿色可约场次';
+    if (anyResult && filtered && !errors.length) {
+      title = continuous ? '没有符合条件的两小时连场' : '没有符合筛选条件的场次';
+      note = continuous ? '需要同一场号连续可约满两小时，试试其他日期或时段。' : '可以放宽筛选条件，提醒目标会保持不变。';
+    }
+    const waiting = !signedIn && auth !== 'opening';
+    const canStart = signedIn && !running && !anyResult;
+    get('empty-action').hidden = !waiting && !canStart;
+    get('empty-action').disabled = busy;
+    if (waiting) {
+      title = auth === 'expired' ? '登录已失效' : '登录后查看场地余量';
+      note = '在北航统一身份认证页面登录，候羽只在本次运行中保留会话。';
+    } else if (auth === 'opening') {
+      title = '请在北航窗口完成登录';
+      note = '完成后会自动返回候羽。';
+    } else if (canStart && !errors.length) {
+      note = '首次检查会列出可约场次，后续发现符合条件的退订时再提醒。';
+    }
+    text('empty-action', waiting ? get('account-action').textContent : '开始监控');
     text('empty-title', title);
     get('empty-note').hidden = !note;
     text('empty-note', note);
@@ -593,9 +820,11 @@ function render() {
 }
 
 function receive(state) {
-  if (state.options.campus !== current?.options.campus || state.auth !== 'signed-in') viewedDate = '';
+  const initial = !current;
+  if (state.options.campus !== current?.options.campus || state.auth !== 'signed-in') resetFilters();
   current = state;
   render();
+  if (initial) showServe();
 }
 
 function updateIntervalBounds() {
@@ -631,7 +860,46 @@ if (!app) {
   for (const nav of document.querySelectorAll('[data-page]')) nav.addEventListener('click', () => showPage(nav.dataset.page));
   get('account-action').addEventListener('click', () => act(() => current?.auth === 'signed-in' ? app.logOut() : app.login()));
   get('monitor-action').addEventListener('click', () => act(() => current?.running ? app.pause() : app.start()));
+  get('empty-action').addEventListener('click', () => {
+    if (current) get(current.auth === 'signed-in' ? 'monitor-action' : 'account-action').click();
+  });
+  for (const button of document.querySelectorAll('.themes button[data-theme]')) {
+    button.addEventListener('click', () => act(() => app.saveTheme(button.dataset.theme)));
+  }
+  get('close-invitation').addEventListener('click', () => get('invitation').close());
+  get('invitation').addEventListener('close', () => {
+    if (get('invitation').open) return;
+    const trigger = [...get('rows').querySelectorAll('.court-number')].find(item => item.dataset.slot === invitation?.trigger);
+    invitation = null;
+    const canvas = get('poster');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    canvas.removeAttribute('aria-label');
+    (trigger ?? get('schedule-title-label')).focus({ preventScroll: true });
+  });
+  get('invite-book').addEventListener('click', () => {
+    const venue = invitation.slot.venue;
+    get('invitation').close();
+    void act(() => app.openVenue(venue));
+  });
+  get('copy-card').addEventListener('click', () => exportInvitation('copy'));
+  get('save-card').addEventListener('click', () => exportInvitation('save'));
+  for (const id of ['period-filter', 'venue-filter']) get(id).addEventListener('change', applyFilters);
+  get('continuous').addEventListener('click', () => { continuous = !continuous; applyFilters(); });
+  get('target-only').addEventListener('click', () => { targetOnly = !targetOnly; applyFilters(); });
+  get('reset-filters').addEventListener('click', () => {
+    resetFilters();
+    applyFilters();
+    get('schedule-title-label').focus({ preventScroll: true });
+  });
+  get('copy-slots').addEventListener('click', copyVisible);
   get('open-target').addEventListener('click', () => showPage('target'));
+  get('go-to-hits').addEventListener('click', () => {
+    resetFilters();
+    targetOnly = true;
+    pageScroll.set('monitor', 0);
+    showPage('monitor');
+    get('target-only').focus({ preventScroll: true });
+  });
   get('date-filter').addEventListener('click', event => {
     const button = event.target.closest('button[data-date]');
     if (!button || button.dataset.date === viewedDate) return;
@@ -641,7 +909,23 @@ if (!app) {
     const content = get('table-wrap').hidden ? get('empty') : get('table-wrap');
     playMotion(content, 'houyu-date', [{ opacity: .84, transform: `translateX(${direction * 5}px)` }, { opacity: 1, transform: 'none' }], 230);
   });
+  get('target-form').addEventListener('click', event => {
+    const button = event.target.closest('button[type=button]');
+    if (!button || busy) return;
+    if (button.dataset.day) get('target-date').value = button.dataset.day;
+    else if (button.dataset.start) {
+      get('target-start').value = button.dataset.start;
+      get('target-end').value = button.dataset.end;
+    } else weeklyDraft = button.id === 'target-weekly';
+    targetDirty = true;
+    renderDraft();
+    if (button.dataset.start) reveal(document.querySelector('.range-fields'));
+    if (button.dataset.day) reveal(get('target-date'));
+    if (!button.dataset.start && !button.dataset.day) reveal(get('draft-summary'));
+    validateTargetRange();
+  });
   get('target-form').addEventListener('input', () => {
+    renderDraft();
     targetDirty = true;
     if (!get('target-error').hidden) validateTargetRange();
   });
